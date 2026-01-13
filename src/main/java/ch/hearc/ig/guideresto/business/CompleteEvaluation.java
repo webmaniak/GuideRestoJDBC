@@ -4,14 +4,43 @@ package ch.hearc.ig.guideresto.business;
  * @author cedric.baudet
  */
 
+import jakarta.persistence.*;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
+@Entity
+@NamedQueries({
+        @NamedQuery(
+                name = "CompleteEvaluation.findById",
+                query = "select c from CompleteEvaluation c where c.id = :id"
+        ),
+        @NamedQuery(
+                name = "CompleteEvaluation.findByRestaurantId",
+                query = """
+          select c from CompleteEvaluation c
+          where c.restaurant.id = :restId
+          order by c.visitDate desc
+      """
+        ),
+        @NamedQuery(
+                name = "CompleteEvaluation.findByUsername",
+                query = """
+          select c from CompleteEvaluation c
+          where c.username = :username
+          order by c.visitDate desc
+      """
+        )
+})
+@Table(name="COMMENTAIRES")
 public class CompleteEvaluation extends Evaluation {
 
+    @Lob
+    @Column(name="commentaire", nullable=false)
     private String comment;
+    @Column(name="nom_utilisateur", nullable=false)
     private String username;
+    @OneToMany(mappedBy="evaluation", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Set<Grade> grades;
 
     public CompleteEvaluation() {

@@ -1,22 +1,89 @@
 package ch.hearc.ig.guideresto.business;
 
 import org.apache.commons.collections4.CollectionUtils;
-
 import java.util.HashSet;
 import java.util.Set;
+import jakarta.persistence.*;
 
 /**
  * @author cedric.baudet
  */
+@Entity
+@NamedQueries({
+        @NamedQuery(
+                name = "Restaurant.findAll",
+                query = """
+          select r from Restaurant r
+          join fetch r.type
+          join fetch r.address.city
+          order by r.name
+      """
+        ),
+        @NamedQuery(
+                name = "Restaurant.findById",
+                query = """
+          select r from Restaurant r
+          join fetch r.type
+          join fetch r.address.city
+          where r.id = :id
+      """
+        ),
+
+        @NamedQuery(
+                name = "Restaurant.findByName",
+                query = "select r from Restaurant r where r.name = :name"
+        ),
+        @NamedQuery(
+                name = "Restaurant.findByNameAndCityId",
+                query = "select r from Restaurant r where r.name = :name and r.address.city.id = :cityId"
+        ),
+
+        @NamedQuery(
+                name = "Restaurant.findByCityId",
+                query = """
+          select r from Restaurant r
+          join fetch r.type
+          join fetch r.address.city
+          where r.address.city.id = :cityId
+          order by r.name
+      """
+        ),
+        @NamedQuery(
+                name = "Restaurant.findByTypeId",
+                query = """
+          select r from Restaurant r
+          join fetch r.type
+          join fetch r.address.city
+          where r.type.id = :typeId
+          order by r.name
+      """
+        )
+})
+@Table(name = "RESTAURANTS")
 public class Restaurant implements IBusinessObject {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq_restaurants")
+    @SequenceGenerator(name = "seq_restaurants", sequenceName = "SEQ_RESTAURANTS", allocationSize = 1)
+    @Column(name = "NUMERO")
     private Integer id;
+    @Column(name = "NOM")
     private String name;
+    @Lob
+    @Column(name = "DESCRIPTION")
     private String description;
+    @Column(name = "SITE_WEB")
     private String website;
+    @OneToMany(mappedBy="restaurant", fetch = FetchType.LAZY)
     private Set<Evaluation> evaluations;
+    @Embedded
     private Localisation address;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "fk_type", nullable = false)
     private RestaurantType type;
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version;
 
     public Restaurant() {
         this(null, null, null, null, null, null);
